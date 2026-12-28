@@ -1,0 +1,49 @@
+<Window x:Class="ForgeVision.Desktop.VisionWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="ForgeVision • Analyse d’image" Background="#0C1521" Foreground="#F3F7FC"
+ Width="1060" Height="740" MinWidth="860" MinHeight="620" WindowStartupLocation="CenterOwner" FontSize="14">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Padding" Value="14,8"/>
+   <Setter Property="Margin" Value="0,0,10,0"/>
+   <Setter Property="Background" Value="#DBE9F5"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+ </Window.Resources>
+ <Grid Margin="24">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+   <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+  </Grid.RowDefinitions>
+  <DockPanel>
+   <TextBlock DockPanel.Dock="Right" Text="OPENCV   /   HORS LIGNE" VerticalAlignment="Center" Foreground="#FFD38B"/>
+   <TextBlock Text="Inspection d’un écrou" FontSize="24" FontWeight="SemiBold"/>
+  </DockPanel>
+  <StackPanel x:Name="Actions" Grid.Row="1" Orientation="Horizontal" Margin="0,16,0,12">
+   <Button Background="#64E0BC" Content="Ouvrir une image…" Click="ChooseImage"/>
+   <Button Content="Exemple sans marque" Click="CleanExample"/>
+   <Button Content="Exemple avec marque" Click="MarkedExample"/>
+  </StackPanel>
+  <TextBlock Grid.Row="2" x:Name="Origin" Text="Image carrée, écrou centré sur fond sombre • PNG ou JPEG" Foreground="#B2C4D8" TextTrimming="CharacterEllipsis"/>
+  <UniformGrid Grid.Row="3" Columns="2" Margin="-5,12">
+   <Border Background="#152333" Padding="12" Margin="5" CornerRadius="8">
+    <DockPanel>
+     <TextBlock DockPanel.Dock="Top" Text="Source" Margin="0,0,0,10" FontWeight="SemiBold"/>
+     <Image x:Name="Original" Stretch="Uniform"/>
+    </DockPanel>
+   </Border>
+   <Border Background="#152333" Padding="12" Margin="5" CornerRadius="8">
+    <DockPanel>
+     <TextBlock DockPanel.Dock="Top" Text="Analyse • zone suspecte en rouge" Margin="0,0,0,10" FontWeight="SemiBold"/>
+     <Image x:Name="Overlay" Stretch="Uniform"/>
+    </DockPanel>
+   </Border>
+  </UniformGrid>
+  <StackPanel Grid.Row="4">
+   <TextBlock x:Name="Outcome" FontSize="18" FontWeight="SemiBold" Foreground="#FFD38B" Text="Sélectionnez une image ou un exemple synthétique."/>
+   <TextBlock x:Name="Scores" Margin="0,6" Foreground="#B2C4D8" TextWrapping="Wrap"/>
+   <TextBlock Text="Analyse expérimentale sans effet sur le tri. L’absence de signal ne garantit pas la conformité." TextWrapping="Wrap"/>
+  </StackPanel>
+ </Grid>
+</Window>

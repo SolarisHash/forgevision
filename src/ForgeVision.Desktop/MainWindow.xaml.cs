@@ -100,6 +100,16 @@ public partial class MainWindow : Window
         finally { SetBusy(false); }
     }
 
+    private void OpenVision(object sender, RoutedEventArgs e)
+    {
+        if (dashboard.State == LineState.Running)
+        {
+            MessageBox.Show(this, "Mettez la ligne en pause avant le contrôle hors ligne.", "ForgeVision");
+            return;
+        }
+        new VisionWindow() { Owner = this }.ShowDialog();
+    }
+
     private async void OpenHistory(object sender, RoutedEventArgs e)
     {
         if (dashboard.State == LineState.Running)

@@ -58,7 +58,7 @@
     <TextBlock Text="SIMULATION   /   Décisions scénarisées" Foreground="#FFD38B" FontWeight="SemiBold"/>
    </Border>
    <TextBlock Text="ForgeVision" FontSize="25" FontWeight="Bold"/>
-   <TextBlock Text="Ligne 01" Margin="22,4,0,0" Style="{StaticResource Label}"/>
+   <Button Content="Vision OpenCV" Width="140" HorizontalAlignment="Left" Margin="16,0,0,0" Click="OpenVision"/>
   </DockPanel>
   <UniformGrid Grid.Row="1" Rows="1">
    <Border Style="{StaticResource Card}"><StackPanel>

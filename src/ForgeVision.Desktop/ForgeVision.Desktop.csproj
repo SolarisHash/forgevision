@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="../ForgeVision.Presentation/ForgeVision.Presentation.csproj" />
     <ProjectReference Include="../ForgeVision.Storage/ForgeVision.Storage.csproj" />
+    <ProjectReference Include="../ForgeVision.Vision/ForgeVision.Vision.csproj" />
     <ProjectReference Include="../ForgeVision.OpcUa/ForgeVision.OpcUa.csproj" />
   </ItemGroup>
 </Project>

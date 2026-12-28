@@ -11,4 +11,7 @@
   <Project Path="tests/ForgeVision.Storage.Tests/ForgeVision.Storage.Tests.csproj" />
   <Project Path="src/ForgeVision.OpcUa/ForgeVision.OpcUa.csproj" />
   <Project Path="tests/ForgeVision.OpcUa.Tests/ForgeVision.OpcUa.Tests.csproj" />
+  <Project Path="src/ForgeVision.Vision/ForgeVision.Vision.csproj" />
+  <Project Path="tests/ForgeVision.Vision.Tests/ForgeVision.Vision.Tests.csproj" />
+  <Project Path="tools/ForgeVision.Benchmark/ForgeVision.Benchmark.csproj" />
 </Solution>

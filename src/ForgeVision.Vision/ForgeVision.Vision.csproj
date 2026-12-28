@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OpenCvVersion>4.13.0.20260627</OpenCvVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ForgeVision.Core/ForgeVision.Core.csproj" />
+    <PackageReference Include="OpenCvSharp4" Version="$(OpenCvVersion)" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="$(OpenCvVersion)" />
+    <PackageReference Include="OpenCvSharp4.official.runtime.linux-x64.slim" Version="$(OpenCvVersion)" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
+  </ItemGroup>
+</Project>
