@@ -96,10 +96,22 @@ public sealed class LotStore : ILotWriter, IDisposable
             var part = result.Part;
             var row = new Reading(part.LotId, part.Number, part.DetectedUtc.UtcDateTime,
                 result.Decision.ToString(), result.Reason, result.Duration.Ticks);
-            if (part.LotId != lot.Id || part.Number != i + 1 || (i < saved.Length && saved[i] != row))
+            if (part.LotId != lot.Id || part.Number != i + 1)
                 throw new InvalidOperationException("Inspection identity or content changed.");
             if (i >= saved.Length)
                 lot.Readings.Add(row);
+            else if (saved[i] != row)
+            {
+                var old = saved[i];
+                // A manual disposition may only append the operator's choice to the last held reading.
+                if (lot.State != "Paused" || snapshot.State != LineState.Paused ||
+                    i != saved.Length - 1 || saved.Length != snapshot.Results.Count ||
+                    old.Decision != "Review" || !old.Reason.StartsWith(Sorting.Pending, StringComparison.Ordinal) ||
+                    old.Reason.Contains(" | Operator:", StringComparison.Ordinal) || !Enum.IsDefined(result.Decision) ||
+                    row != (old with { Decision = row.Decision, Reason = Sorting.Resolve(old.Reason, result.Decision) }))
+                    throw new InvalidOperationException("Inspection content changed.");
+                db.Entry(old).CurrentValues.SetValues(row);
+            }
         }
         lot.State = snapshot.State.ToString();
         db.SaveChanges();

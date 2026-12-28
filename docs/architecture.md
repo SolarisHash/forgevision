@@ -12,7 +12,7 @@ The console selects a scenario. Simulation advances a virtual conveyor one senso
 
 Create a new line for each lot. A single event loop must serialize commands, sensor events and replies. Invalid commands throw before changing the lot. Only one part can await inspection. A pending part interrupted by pause or stop receives a review record. A valid review decision alone does not pause the line.
 
-Each detection carries a lot GUID, sequence number and UTC timestamp. The callback must return that identity. Foreign, duplicate and stale replies cannot overwrite a record. TimeProvider measures elapsed time using monotonic timestamps. At or beyond the two-second simulation deadline, the part needs review and the line pauses. A future asynchronous host must poll CheckTimeout even when no reply arrives. The current simulator responds synchronously.
+Each detection carries a lot GUID, sequence number and UTC timestamp. The callback must return that identity. Foreign, duplicate and stale replies cannot overwrite a record. TimeProvider measures elapsed time using monotonic timestamps. At or beyond the two-second simulation deadline, the part needs review and the line pauses. A future asynchronous host must poll CheckTimeout even when no reply arrives. Scripted decisions are synchronous. For image batches the dashboard polls deadlines every frame and commits a result only when its part still matches.
 
 The core keeps the active lot in memory. Desktop persistence archives committed results. Concurrent device access and physical safety functions are outside this version.
 
@@ -26,7 +26,7 @@ The dashboard calculates conformity as accepted divided by all processed parts, 
 
 ## Desktop persistence
 
-Dashboard emits a LotSnapshot on commands and inspections, never on animation-only frames. MainWindow gates input and movement while a worker saves the snapshot. A close request waits for the current write. The SQLite implementation uses a fresh EF Core context and a single SaveChanges transaction per checkpoint. Part identity is the composite key (LotId, Number). Replaying the same checkpoint is safe. Changed historical inspections are rejected.
+Dashboard emits a LotSnapshot on commands and inspections, never on animation-only frames. MainWindow gates input and movement while a worker saves the snapshot. A close request waits for the current write. The SQLite implementation uses a fresh EF Core context and a single SaveChanges transaction per checkpoint. Part identity is the composite key (LotId, Number). Replaying the same checkpoint is safe. Only the last held review of a paused lot can be resolved once. This transition keeps the original evidence and appends the operator choice. All other changes to stored inspections are rejected.
 
 An exclusive sidecar file handle prevents a second desktop session from marking the first session's lots interrupted. On opening the store, Running and Paused become Interrupted. The application never reconstructs motion or invents a decision for an uncommitted part. The desktop starts idle. The console never opens the database.
 

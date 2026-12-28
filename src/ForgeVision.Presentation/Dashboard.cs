@@ -25,10 +25,13 @@ public sealed partial class Dashboard : INotifyPropertyChanged
         conveyor = new(clock);
         Start = new Command(StartLot, () => CanRun && !CameraFault && (State is LineState.Idle or LineState.Completed or LineState.Stopped));
         Pause = new Command(() => Line.Pause(), () => State == LineState.Running);
-        Resume = new Command(() => Line.Resume(), () => CanRun && State == LineState.Paused && !CameraFault);
+        Resume = new Command(() => Line.Resume(), () => CanRun && State == LineState.Paused && !CameraFault && !NeedsReview);
         Stop = new Command(() => Line.Stop(), () => State is LineState.Running or LineState.Paused);
         Camera = new Command(ToggleCamera, () => State == LineState.Running || CameraFault);
-        commands = [Start, Pause, Resume, Stop, Camera];
+        AcceptPart = Disposition(Decision.Accept);
+        RejectPart = Disposition(Decision.Reject);
+        IsolatePart = Disposition(Decision.Review);
+        commands = [Start, Pause, Resume, Stop, Camera, AcceptPart, RejectPart, IsolatePart];
         foreach (var command in commands)
             command.Executed += () => Refresh(true);
     }
@@ -49,6 +52,7 @@ public sealed partial class Dashboard : INotifyPropertyChanged
     {
         LineState.Idle => "Prête",
         LineState.Running => "En production",
+        LineState.Paused when NeedsReview => "Décision requise",
         LineState.Paused when CameraFault => "Alarme caméra",
         LineState.Paused => "En pause",
         LineState.Stopped => "Arrêtée",
@@ -62,15 +66,16 @@ public sealed partial class Dashboard : INotifyPropertyChanged
     public int Rejected => Line.Count(Decision.Reject);
     public int Review => Line.Count(Decision.Review);
     public string Yield => Processed == 0 ? "—" : $"{100.0 * Accepted / Processed:0.#} %";
-    public string PartNumber => $"{Math.Min(Processed + 1, Quantity):00}";
-    public bool ShowPart => State is LineState.Running or LineState.Paused && Processed < Quantity;
-    public double Position => 35 + 501 * (travel / Cycle);
+    public string PartNumber => $"{Math.Min(Processed + (NeedsReview ? 0 : 1), Quantity):00}";
+    public bool ShowPart => NeedsReview || ((State is LineState.Running or LineState.Paused) && Processed < Quantity);
+    public double Position => NeedsReview ? 536 : 35 + 501 * (travel / Cycle);
     public string LastResult { get; private set; } = "En attente de la première pièce";
 
     private void StartLot()
     {
         if (State != LineState.Idle)
-            conveyor = new(clock);
+            conveyor = new(clock, batch?.Count ?? 10);
+        ResetPreview();
         travel = TimeSpan.Zero;
         CameraFault = false;
         Events.Clear();
@@ -82,7 +87,19 @@ public sealed partial class Dashboard : INotifyPropertyChanged
     private void ToggleCamera()
     {
         CameraFault = !CameraFault;
-        if (CameraFault)
+        if (CameraFault && UsesImages)
+        {
+            if (Line.Pending == null)
+            {
+                Line.Detect();
+                Preview = null;
+            }
+            Line.FailInspection("Simulated camera unavailable");
+            if (work == null)
+                Present(Line.Results[^1]);
+            travel = TimeSpan.Zero;
+        }
+        else if (CameraFault)
             Inspect();
         else
             Log("Caméra", "Caméra rétablie");
@@ -91,6 +108,11 @@ public sealed partial class Dashboard : INotifyPropertyChanged
     // Called on the same UI context as commands. Never replay a backlog of parts.
     public void Advance(TimeSpan elapsed)
     {
+        if (work != null)
+        {
+            PollInspection(!Remote);
+            return;
+        }
         if (Remote || State != LineState.Running || elapsed <= TimeSpan.Zero)
             return;
 
@@ -101,8 +123,13 @@ public sealed partial class Dashboard : INotifyPropertyChanged
             return;
         }
 
-        Inspect();
-        Refresh(false);
+        if (UsesImages)
+            StartInspection();
+        else
+        {
+            Inspect();
+            Refresh(false);
+        }
     }
 
     private void Inspect()
@@ -127,8 +154,12 @@ public sealed partial class Dashboard : INotifyPropertyChanged
 
     private void Refresh(bool commandExecuted)
     {
+        if (work != null && Line.Pending == null)
+            EndInspection();
+        if (State == LineState.Stopped && route?.EndsWith(":Hold") == true)
+            Present(Line.Results[^1]);
         revision++;
-        Checkpoint?.Invoke(new(Line.LotId, Quantity, startedUtc, State, Remote ? "OPC-UA/Scripted" : "Simulation/Scripted", Line.Results.ToArray()));
+        Checkpoint?.Invoke(new(Line.LotId, Quantity, startedUtc, State, Source, Line.Results.ToArray()));
         if (commandExecuted || State != LineState.Running)
             Log("Ligne", Status);
         PropertyChanged?.Invoke(this, new(null));

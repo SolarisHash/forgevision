@@ -23,6 +23,7 @@ async def serve():
     sensor = await line.add_variable_with_id(node("Sensor"), ua.QualifiedName("Sensor", ns), ua.Variant.from_python(False))
     tag = await line.add_variable_with_id(node("Token"), ua.QualifiedName("Token", ns), ua.Variant.from_python(""))
     progress = await line.add_variable_with_id(node("Progress"), ua.QualifiedName("Progress", ns), ua.Variant.from_python(0.0))
+    route = await line.add_variable_with_id(node("Route"), ua.QualifiedName("Route", ns), ua.Variant.from_python(""))
     lock = asyncio.Lock()
     token, last, elapsed, running = "", 0.0, 0.0, False
 
@@ -32,6 +33,14 @@ async def serve():
     async def exchange(parent, state, key):
         nonlocal token, last, elapsed, running, interlocked
         async with lock:
+            # Idempotent virtual bin indication, keyed by lot and part.
+            base, separator, disposition = key.partition("/sort:")
+            destination = ""
+            if separator:
+                number, _, bin_name = disposition.partition(":")
+                if not number.isdigit() or bin_name not in ("Hold", "Accept", "Reject", "Review"):
+                    return False
+                destination = base.split("/")[0] + "/" + disposition
             now = time.monotonic()
             if running and now - last >= 2.0:
                 interlocked = True
@@ -48,6 +57,7 @@ async def serve():
                 elapsed += min(now - last, 0.5)
             token, last = key, now
             running = state == "Running"
+            await route.write_value(destination)
             await tag.write_value(token)
             await progress.write_value(min(1.0, elapsed / 3.0))
             await sensor.write_value(running and elapsed >= 3.0)

@@ -11,10 +11,11 @@ public sealed partial class Dashboard
     private bool CanRun => !Remote || connected && acknowledged == revision;
     public bool Remote { get; private set; }
     public bool Ready => !Remote || connected;
-    public bool CanSwitch => !CameraFault && State is not (LineState.Running or LineState.Paused);
+    public bool CanSwitch => !CameraFault && State is not (LineState.Running or LineState.Paused) &&
+        (!Remote || !connected || route == null || acknowledged == revision);
     public string Link => !Remote ? "Simulation locale" : !connected ? "ALARME • OPC UA hors ligne"
         : motor ? "OPC UA • Moteur actif" : "OPC UA • Moteur arrêté";
-    public PlcRequest Request => new(State, $"{Line.LotId:N}/{Processed + 1}/{revision}");
+    public PlcRequest Request => new(State, $"{Line.LotId:N}/{Processed + 1}/{revision}" + (route == null ? "" : $"/sort:{route}"));
 
     public void SelectRemote(bool remote)
     {
@@ -53,8 +54,15 @@ public sealed partial class Dashboard
             travel = Cycle * sample.Progress;
             if (sample.Sensor)
             {
-                Inspect();
-                Refresh(false);
+                if (work != null)
+                    PollInspection(true);
+                else if (UsesImages)
+                    StartInspection();
+                else
+                {
+                    Inspect();
+                    Refresh(false);
+                }
                 return;
             }
         }

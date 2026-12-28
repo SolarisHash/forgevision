@@ -5,7 +5,7 @@ using Xunit;
 
 namespace ForgeVision.OpcUa.Tests;
 
-public class EndpointTests
+public partial class EndpointTests
 {
     private sealed class LiveFact : FactAttribute
     {

@@ -47,9 +47,31 @@ public sealed class ProductionLine
         State = LineState.Paused;
     }
 
+    public bool AwaitingReview { get; private set; }
+
+    public void Hold(Part part, string evidence)
+    {
+        if (Pending != part || Pending is null || CheckTimeout())
+            return;
+        FailInspection(Sorting.Pending + evidence);
+        AwaitingReview = true;
+    }
+
+    public void Resolve(Decision decision)
+    {
+        Require(LineState.Paused);
+        if (!AwaitingReview || !Enum.IsDefined(decision))
+            throw new InvalidOperationException("No matching review.");
+        var row = results[^1];
+        results[^1] = row with { Decision = decision, Reason = Sorting.Resolve(row.Reason, decision) };
+        AwaitingReview = false;
+    }
+
     public void Resume()
     {
         Require(LineState.Paused);
+        if (AwaitingReview)
+            throw new InvalidOperationException("Resolve the current part before resuming.");
         State = results.Count == Quantity ? LineState.Completed : LineState.Running;
     }
 
@@ -59,6 +81,7 @@ public sealed class ProductionLine
             throw new InvalidOperationException($"Cannot stop from {State}.");
 
         Interrupt("Stopped during inspection");
+        AwaitingReview = false;
         State = LineState.Stopped;
     }
 

@@ -1,6 +1,6 @@
 # ForgeVision
 
-ForgeVision is an industrial automation and machine vision project for a virtual production line. Version 0.6.0 runs a ten-part batch in a Windows WPF dashboard or a cross-platform console. Each part receives a number, a scripted decision and a reason. The offline inspection window compares OpenCV with an optional ONNX anomaly detector. No physical equipment is required. The Windows dashboard saves inspection history locally. The console stays stateless.
+ForgeVision is an industrial automation and machine vision project for a virtual production line. Version 0.7.0 supports ONNX image batches in the Windows dashboard and a ten-part scripted demonstration in both the dashboard and console. Each part receives a number, a decision and a reason. The offline inspection window compares OpenCV with an optional ONNX anomaly detector. No physical equipment is required. The Windows dashboard saves inspection history locally. The console stays stateless.
 
 ## Run locally
 
@@ -40,6 +40,16 @@ The interface is in French. The following walkthrough doubles as a Windows smoke
 
 Linux can cross-compile the desktop project and run the view model tests. Rendering and interaction require Windows.
 
+## Sort a local image batch
+
+1. While idle, stopped or finished, choose **Lot IA…** and select a trusted [metal-nut-v1.onnx](docs/model.md). The model and dataset are supplied separately for non-commercial research. Select 1–10 distinct local 700 × 700 PNG or JPEG photos of centered metal nuts. Paths are sorted alphabetically, ignoring case. Use numbered filenames to control the order. The selected files must stay available until the lot finishes.
+2. Keep local simulation or connect the [optional OPC UA simulator](#optional-opc-ua-simulator). Restart the Python simulator after upgrading to 0.7.0. Confirm the ONNX badge and image count, then select **Démarrer un lot**.
+3. At each sensor event the application reads the corresponding file, runs the model on CPU, and displays the annotated preview, score and simulated destination. Click the preview to enlarge it. The detector marks the strongest patch only above its offline threshold of 1.
+4. Scores below 0.95 go to **Conforme**, scores above 1.05 to **Rejet**. The inclusive middle band pauses for **Valider**, **Rejeter** or **Isoler**. After that choice select **Reprendre** or **Clôturer le lot**. If the image or model is unavailable the part is isolated without a validation option. Resume advances to the next part.
+5. Check **Historique et CSV** for the source, filename and decision evidence. Only metadata is saved. Click **Scénario** after stopping or completing the lot to return to the scripted demo.
+
+The thresholds are experimental. The projection on the existing benchmark, interruption behavior and reproduction steps are in [batch sorting](docs/sorting.md). No paid service or physical controller is needed.
+
 ## Offline vision inspection
 
 On Windows x64, select **Vision et IA** while the line is idle or paused. Try **Sans marque** and **Avec marque**. Both fixtures are generated locally. A red box should appear on the second example. Choose **Ouvrir une image…** to compare a local PNG or JPEG with the annotated preview. Use a centered, front-facing metal nut on a dark background, a square image of at least 350 pixels per side and a file no larger than 16 MB. Only open trusted files.
@@ -71,12 +81,12 @@ dotnet run --project src/ForgeVision.Desktop
 ```
 
 1. Before starting a lot, check **OPC UA** next to the journal. Select **Connecter**, then **Démarrer un lot** once the link is ready.
-2. Watch the motor status and numbered part. The PLC drives the virtual sensor. The inspection still uses scripted decisions. History identifies the source as `OPC-UA/Scripted`.
+2. Watch the motor status and numbered part. The PLC drives the virtual sensor. The default scenario uses `OPC-UA/Scripted`. Image batches use `OPC-UA/ONNX-metal-nut-v1`.
 3. During production, press Ctrl+C in terminal 1. Check for the red link alarm and paused line. No further timed local inspections should occur.
-4. Restart the last Python command, then select **Connecter**. The line remains paused. Restore the camera first if necessary, then select **Reprendre**. The current uninspected part restarts its travel. Completed inspections are retained.
+4. Restart the last Python command, then select **Connecter**. The line remains paused. Restore the camera first if necessary, then select **Reprendre**. Travel restarts for a part that has not reached the sensor. An interrupted inspection is isolated. Completed inspections are retained.
 5. Stop or complete the lot before switching modes. Keep the port local. The simulator is anonymous and unencrypted, for a single client on a trusted development machine only. Never connect physical equipment.
 
-To include the live test, stop the simulator first so port 4840 is free. The test starts and stops its own Python processes. Without the environment variable, only this test is skipped.
+To include the live test, stop the simulator first so port 4840 is free. The test starts and stops its own Python processes. The scripted integration test needs this variable. Model and image batch tests need additional inputs listed in the batch guide.
 
 ```bash
 FORGEVISION_PYTHON="$(cygpath -w "$PWD/.venv/Scripts/python.exe")" dotnet test ForgeVision.slnx

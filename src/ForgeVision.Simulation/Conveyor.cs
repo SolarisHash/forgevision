@@ -2,9 +2,9 @@ using ForgeVision.Core;
 
 namespace ForgeVision.Simulation;
 
-public sealed class Conveyor(TimeProvider clock)
+public sealed class Conveyor(TimeProvider clock, int quantity = 10)
 {
-    public ProductionLine Line { get; } = new(10, clock, TimeSpan.FromSeconds(2));
+    public ProductionLine Line { get; } = new(quantity, clock, TimeSpan.FromSeconds(2));
 
     // One step moves one part past a virtual sensor and applies a scripted response.
     public Inspection Step(bool cameraAvailable = true)

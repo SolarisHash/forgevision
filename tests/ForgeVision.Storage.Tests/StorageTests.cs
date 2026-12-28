@@ -116,6 +116,27 @@ public sealed class StorageTests : IDisposable
         Assert.Empty(Directory.GetFiles(folder, "*.tmp"));
     }
 
+    [Theory]
+    [InlineData(Decision.Accept)]
+    [InlineData(Decision.Reject)]
+    [InlineData(Decision.Review)]
+    public void HeldReadingCanBeResolvedOnlyOnce(Decision decision)
+    {
+        using var store = Open();
+        var id = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        var row = new Inspection(new(id, 1, now), Decision.Review, Sorting.Pending + "ONNX | valid.png | score=1", TimeSpan.FromMilliseconds(85));
+        var held = new LotSnapshot(id, 1, now, LineState.Paused, "Simulation/ONNX-metal-nut-v1", [row]);
+        store.Save(held);
+        var resolved = row with { Decision = decision, Reason = Sorting.Resolve(row.Reason, decision) };
+        store.Save(held with { Results = [resolved] });
+        store.Save(held with { Results = [resolved] });
+        var forged = resolved with { Decision = Decision.Accept, Reason = Sorting.Resolve(resolved.Reason, Decision.Accept) };
+        Assert.Throws<InvalidOperationException>(() => store.Save(held with { Results = [forged] }));
+        Assert.Throws<InvalidOperationException>(() => store.Save(held));
+        Assert.Equal(resolved.Reason, Assert.Single(Assert.Single(store.History()).Readings).Reason);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(folder))

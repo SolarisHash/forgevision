@@ -7,5 +7,5 @@
 - [x] 0.4 — Connect a local OPC UA simulator. Require operator acknowledgement after communication loss.
 - [x] 0.5 — Measure an offline OpenCV baseline on metal nuts and display candidate regions.
 - [x] 0.6 — Fit normal patch prototypes, verify ONNX export and compare against OpenCV on the same 115 test photos.
-- [ ] 0.7 — Connect inspection to simulated sorting with part correlation and fail-closed behavior.
+- [x] 0.7 — Connect inspection to simulated sorting with part correlation and fail-closed behavior.
 - [ ] 0.8–1.0 — Validate the complete demo on Windows, document production metrics and evaluate anomaly detection and predictive maintenance with suitable data.

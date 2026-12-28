@@ -27,6 +27,8 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            dashboard.CancelPending();
+            imageBatch?.Dispose();
             shutdown.Cancel();
             frames.Dispose();
             store?.Dispose();

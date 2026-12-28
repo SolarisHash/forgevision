@@ -18,7 +18,7 @@
   <DataGrid Grid.Row="2" x:Name="Rows" IsReadOnly="True" AutoGenerateColumns="False"
             CanUserReorderColumns="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
             Background="#152333" RowBackground="#152333" AlternatingRowBackground="#1D3045"
-            Foreground="White" HorizontalGridLinesBrush="#304257" BorderThickness="0" RowHeight="32">
+            Foreground="White" HorizontalGridLinesBrush="#304257" BorderThickness="0" RowHeight="Auto">
    <DataGrid.ColumnHeaderStyle>
     <Style TargetType="DataGridColumnHeader">
      <Setter Property="Background" Value="#2B4058"/>
@@ -30,7 +30,11 @@
     <DataGridTextColumn Header="Pièce" Binding="{Binding Number}" Width="60"/>
     <DataGridTextColumn Header="Détection UTC" Binding="{Binding DetectedUtc, StringFormat='yyyy-MM-dd HH:mm:ss.fff'}" Width="177"/>
     <DataGridTextColumn Header="Décision" Binding="{Binding Decision}" Width="108"/>
-    <DataGridTextColumn Header="Motif" Binding="{Binding Reason}" Width="*" MinWidth="165"/>
+    <DataGridTextColumn Header="Motif" Binding="{Binding Reason}" Width="*" MinWidth="165">
+     <DataGridTextColumn.ElementStyle>
+      <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+     </DataGridTextColumn.ElementStyle>
+    </DataGridTextColumn>
     <DataGridTextColumn Header="Durée (ms)" Binding="{Binding DurationMs, StringFormat=F4}" Width="100"/>
    </DataGrid.Columns>
   </DataGrid>

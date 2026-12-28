@@ -38,7 +38,9 @@ public sealed class LocalPlc : IPlc
             result.OutputArguments is not [ { Value: true } ])
             throw new IOException("PLC command rejected.");
 
-        string[] names = ["Token", "Motor", "Sensor", "Progress"];
+        var segments = request.Token.Split("/sort:", 2);
+        var expectedRoute = segments.Length == 2 ? segments[0].Split('/')[0] + "/" + segments[1] : "";
+        string[] names = ["Token", "Motor", "Sensor", "Progress", "Route"];
         var response = await channel.ReadAsync(new ReadRequest
         {
             NodesToRead = names.Select(name => new ReadValueId
@@ -47,7 +49,8 @@ public sealed class LocalPlc : IPlc
             }).ToArray()
         }, limit.Token).WaitAsync(limit.Token);
         var values = response.Results;
-        if (values is not [ { } id, { } drive, { } trigger, { } travel ] || values.Any(v => !StatusCode.IsGood(v!.StatusCode)) ||
+        if (values is not [ { } id, { } drive, { } trigger, { } travel, { } route ] || values.Any(v => !StatusCode.IsGood(v!.StatusCode)) ||
+            route.Value is not string destination || destination != expectedRoute ||
             id.Value is not string key || key != request.Token ||
             drive.Value is not bool motor || trigger.Value is not bool sensor ||
             travel.Value is not double position || !double.IsFinite(position) || position is < 0 or > 1 ||
