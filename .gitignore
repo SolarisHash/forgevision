@@ -424,3 +424,11 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Local production data and model artifacts
+/data/
+*.db
+*.db-*
+*.sqlite*
+*.onnx
+*.pt

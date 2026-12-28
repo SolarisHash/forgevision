@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/ForgeVision.Core/ForgeVision.Core.csproj" />
+  <Project Path="src/ForgeVision.Simulation/ForgeVision.Simulation.csproj" />
+  <Project Path="src/ForgeVision.Console/ForgeVision.Console.csproj" />
+  <Project Path="tests/ForgeVision.Core.Tests/ForgeVision.Core.Tests.csproj" />
+  <Project Path="tests/ForgeVision.Simulation.Tests/ForgeVision.Simulation.Tests.csproj" />
+</Solution>
