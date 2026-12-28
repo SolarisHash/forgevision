@@ -4,7 +4,7 @@ using OpenCvSharp;
 namespace ForgeVision.Vision;
 
 public sealed record Finding(Decision Decision, string Reason, Rect? Region, byte[] Preview,
-    double Color, double Contrast, double Shape, double Rim);
+    double Color, double Contrast, double Shape, double Rim, float? Score = null);
 
 public interface IImageInspector
 {
@@ -13,9 +13,11 @@ public interface IImageInspector
 
 public sealed class NutInspector : IImageInspector
 {
-    private static Finding Review(string reason) => new(Decision.Review, reason, null, [], 0, 0, 0, 0);
+    internal static Finding Review(string reason) => new(Decision.Review, reason, null, [], 0, 0, 0, 0);
 
-    public Finding Inspect(byte[] image)
+    public Finding Inspect(byte[] image) => InspectFrame(image, null);
+
+    internal static Finding InspectFrame(byte[] image, Func<Mat, Mat, Finding>? inference)
     {
         if (image.Length is 0 or > 16000000)
             return Review("Invalid image");
@@ -26,12 +28,12 @@ public sealed class NutInspector : IImageInspector
                 return Review("Invalid image");
             using var frame = new Mat();
             Cv2.Resize(source, frame, new Size(350, 350), 0, 0, InterpolationFlags.Area);
-            return Analyze(frame);
+            return Analyze(source, frame, inference);
         }
         catch (OpenCVException) { return Review("Decode error"); }
     }
 
-    private static Finding Analyze(Mat frame)
+    private static Finding Analyze(Mat source, Mat frame, Func<Mat, Mat, Finding>? inference)
     {
         using var gray = new Mat();
         Cv2.CvtColor(frame, gray, ColorConversionCodes.BGR2GRAY);
@@ -47,6 +49,8 @@ public sealed class NutInspector : IImageInspector
             .FirstOrDefault(r => r.Contains(new Point(175, 175)) && r.Width is >= 60 and <= 100 && r.Height is >= 60 and <= 100);
         if (hole.Width == 0)
             return Review("Missing bore");
+        if (inference is not null)
+            return inference(source, frame);
         var center = new Point(hole.X + hole.Width / 2, hole.Y + hole.Height / 2);
         using var interior = new Mat();
         using var kernel = Cv2.GetStructuringElement(MorphShapes.Ellipse, new Size(11, 11));

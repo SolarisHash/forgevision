@@ -1,6 +1,6 @@
 # ForgeVision
 
-ForgeVision is an industrial automation and machine vision project for a virtual production line. Version 0.5.0 runs a ten-part batch in a Windows WPF dashboard or a cross-platform console. Each part receives a number, a scripted decision and a reason. The separate OpenCV window analyzes local images without a trained model. No physical equipment is required. The Windows dashboard saves inspection history locally. The console stays stateless.
+ForgeVision is an industrial automation and machine vision project for a virtual production line. Version 0.6.0 runs a ten-part batch in a Windows WPF dashboard or a cross-platform console. Each part receives a number, a scripted decision and a reason. The offline inspection window compares OpenCV with an optional ONNX anomaly detector. No physical equipment is required. The Windows dashboard saves inspection history locally. The console stays stateless.
 
 ## Run locally
 
@@ -20,7 +20,7 @@ dotnet test ForgeVision.slnx
 dotnet run --project src/ForgeVision.Console
 ```
 
-The first restore downloads OpenCvSharp and its native runtime, EF Core, SQLite, the OPC UA client, test dependencies and any missing Windows targeting packs from NuGet. The console runs locally without a service or API key. After building, use `dotnet run --no-build --project src/ForgeVision.Console` for offline playback.
+The first restore downloads ONNX Runtime, OpenCvSharp and its native runtime, EF Core, SQLite, the OPC UA client, test dependencies and any missing Windows targeting packs from NuGet. The console runs locally without a service or API key. After building, use `dotnet run --no-build --project src/ForgeVision.Console` for offline playback.
 
 ## Windows dashboard
 
@@ -42,9 +42,15 @@ Linux can cross-compile the desktop project and run the view model tests. Render
 
 ## Offline vision inspection
 
-On Windows x64, select **Vision OpenCV** while the line is idle or paused. Try **Exemple sans marque** and **Exemple avec marque**. Both fixtures are generated locally. A red box should appear on the second example. Choose **Ouvrir une image…** to compare a local PNG or JPEG with the annotated preview. Use a centered, front-facing metal nut on a dark background, a square image of at least 350 pixels per side and a file no larger than 16 MB. Only open trusted files.
+On Windows x64, select **Vision et IA** while the line is idle or paused. Try **Sans marque** and **Avec marque**. Both fixtures are generated locally. A red box should appear on the second example. Choose **Ouvrir une image…** to compare a local PNG or JPEG with the annotated preview. Use a centered, front-facing metal nut on a dark background, a square image of at least 350 pixels per side and a file no larger than 16 MB. Only open trusted files.
 
 The analysis is independent of the scripted conveyor. No image or result is appended to SQLite or sent to the PLC. A negative result means no threshold fired. This baseline missed 71 of 93 defective photos in the test set. **Do not use it to release parts.** See [vision measurements and reproduction](docs/vision.md).
+
+### Compare with ONNX
+
+Select **Charger ONNX…** and choose a trusted local `metal-nut-v1.onnx`. Use a 700 × 700 RGB photo of a centered metal nut. The third panel marks the most unusual patch when the normalized score exceeds 1. This score is not a probability. **OpenCV seul** unloads the model. The geometric examples check the UI only and may both trigger the photo-trained model.
+
+No Python installation is needed for desktop inference. Weights and images are excluded from Git. For the training recipe, input contract, and comparison on 115 photos see [the model card](docs/model.md). The trial detected all 93 defective photos with two false rejects. This is a non-commercial experiment and does not authorize parts for production.
 
 ## Optional OPC UA simulator
 
