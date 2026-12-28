@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ForgeVision.Core/ForgeVision.Core.csproj" />
+    <PackageReference Include="Workstation.UaClient" Version="3.2.3" />
+  </ItemGroup>
+</Project>

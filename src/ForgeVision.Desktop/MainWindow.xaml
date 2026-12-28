@@ -58,7 +58,7 @@
     <TextBlock Text="SIMULATION   /   Décisions scénarisées" Foreground="#FFD38B" FontWeight="SemiBold"/>
    </Border>
    <TextBlock Text="ForgeVision" FontSize="25" FontWeight="Bold"/>
-   <TextBlock Text="Ligne 01   /   Contrôle qualité" Margin="22,4,0,0" Style="{StaticResource Label}"/>
+   <TextBlock Text="Ligne 01" Margin="22,4,0,0" Style="{StaticResource Label}"/>
   </DockPanel>
   <UniformGrid Grid.Row="1" Rows="1">
    <Border Style="{StaticResource Card}"><StackPanel>
@@ -135,7 +135,18 @@
   </UniformGrid>
   <Border Grid.Row="4" Style="{StaticResource Card}">
    <DockPanel>
-    <TextBlock DockPanel.Dock="Top" Text="Journal du lot" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,10"/>
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+     <Button DockPanel.Dock="Right" Content="Connecter" Click="Connect" Width="110" Height="32" Margin="10,0,0,0" x:Name="ConnectButton" IsEnabled="False"/>
+     <CheckBox DockPanel.Dock="Right" x:Name="RemoteMode" Content="OPC UA" VerticalAlignment="Center"
+               Foreground="White" Click="SwitchMode" IsEnabled="{Binding CanSwitch}"/>
+     <TextBlock Text="Journal du lot" FontSize="17" FontWeight="SemiBold"/>
+     <TextBlock Text="{Binding Link}" HorizontalAlignment="Right" Margin="10,0,20,0" FontWeight="SemiBold">
+      <TextBlock.Style><Style TargetType="TextBlock">
+       <Setter Property="Foreground" Value="#78DDF4"/>
+       <Style.Triggers><DataTrigger Binding="{Binding Ready}" Value="False"><Setter Property="Foreground" Value="#FF8D86"/></DataTrigger></Style.Triggers>
+      </Style></TextBlock.Style>
+     </TextBlock>
+    </DockPanel>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
      <ItemsControl ItemsSource="{Binding Events}">
       <ItemsControl.ItemTemplate><DataTemplate>

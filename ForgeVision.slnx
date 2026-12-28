@@ -9,4 +9,6 @@
   <Project Path="tests/ForgeVision.Presentation.Tests/ForgeVision.Presentation.Tests.csproj" />
   <Project Path="src/ForgeVision.Storage/ForgeVision.Storage.csproj" />
   <Project Path="tests/ForgeVision.Storage.Tests/ForgeVision.Storage.Tests.csproj" />
+  <Project Path="src/ForgeVision.OpcUa/ForgeVision.OpcUa.csproj" />
+  <Project Path="tests/ForgeVision.OpcUa.Tests/ForgeVision.OpcUa.Tests.csproj" />
 </Solution>

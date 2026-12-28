@@ -27,6 +27,7 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            shutdown.Cancel();
             frames.Dispose();
             store?.Dispose();
         };

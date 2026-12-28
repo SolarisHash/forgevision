@@ -1,6 +1,6 @@
 # ForgeVision
 
-ForgeVision is an industrial automation and machine vision project for a virtual production line. Version 0.3.0 runs a ten-part batch in a Windows WPF dashboard or a cross-platform console. Each part receives a number, a scripted decision and a reason. The demo uses no images, trained model, or physical equipment. The Windows dashboard saves inspection history locally. The console stays stateless.
+ForgeVision is an industrial automation and machine vision project for a virtual production line. Version 0.4.0 runs a ten-part batch in a Windows WPF dashboard or a cross-platform console. Each part receives a number, a scripted decision and a reason. The demo uses no images, trained model, or physical equipment. The Windows dashboard saves inspection history locally. The console stays stateless.
 
 ## Run locally
 
@@ -20,7 +20,7 @@ dotnet test ForgeVision.slnx
 dotnet run --project src/ForgeVision.Console
 ```
 
-The first restore downloads EF Core, SQLite, test dependencies and any missing Windows targeting packs from NuGet. The console runs locally without a service or API key. After building, use `dotnet run --no-build --project src/ForgeVision.Console` for offline playback.
+The first restore downloads EF Core, SQLite, the OPC UA client, test dependencies and any missing Windows targeting packs from NuGet. The console runs locally without a service or API key. After building, use `dotnet run --no-build --project src/ForgeVision.Console` for offline playback.
 
 ## Windows dashboard
 
@@ -39,6 +39,38 @@ The interface is in French. The following walkthrough doubles as a Windows smoke
 5. Check **Arrêter**, keyboard navigation, the scrollable journal and resizing at different Windows display scales. Close the window during a lot and verify the interrupted lot on reopening.
 
 Linux can cross-compile the desktop project and run the view model tests. Rendering and interaction require Windows.
+
+## Optional OPC UA simulator
+
+The dashboard defaults to local playback. To run the separate virtual PLC, use Python 3.12 and two Git Bash terminals in the repository root. The first installation needs internet access.
+
+Terminal 1 (run the first two commands only for setup):
+
+```bash
+py -3.12 -m venv .venv
+.venv/Scripts/python.exe -m pip install -r simulator/requirements.txt
+.venv/Scripts/python.exe simulator/plc.py
+```
+
+Wait for `READY opc.tcp://127.0.0.1:4840/forgevision/`. In terminal 2:
+
+```bash
+dotnet run --project src/ForgeVision.Desktop
+```
+
+1. Before starting a lot, check **OPC UA** next to the journal. Select **Connecter**, then **Démarrer un lot** once the link is ready.
+2. Watch the motor status and numbered part. The PLC drives the virtual sensor. The inspection still uses scripted decisions. History identifies the source as `OPC-UA/Scripted`.
+3. During production, press Ctrl+C in terminal 1. Check for the red link alarm and paused line. No further timed local inspections should occur.
+4. Restart the last Python command, then select **Connecter**. The line remains paused. Restore the camera first if necessary, then select **Reprendre**. The current uninspected part restarts its travel. Completed inspections are retained.
+5. Stop or complete the lot before switching modes. Keep the port local. The simulator is anonymous and unencrypted, for a single client on a trusted development machine only. Never connect physical equipment.
+
+To include the live test, stop the simulator first so port 4840 is free. The test starts and stops its own Python processes. Without the environment variable, only this test is skipped.
+
+```bash
+FORGEVISION_PYTHON="$(cygpath -w "$PWD/.venv/Scripts/python.exe")" dotnet test ForgeVision.slnx
+```
+
+See the [PLC contract](docs/opc-ua.md) for node IDs, timing and recovery.
 
 ## Inspection history and CSV
 

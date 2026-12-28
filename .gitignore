@@ -432,3 +432,7 @@ FodyWeavers.xsd
 *.sqlite*
 *.onnx
 *.pt
+
+# Local PLC environment
+.venv/
+__pycache__/

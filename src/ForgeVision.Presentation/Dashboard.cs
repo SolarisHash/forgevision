@@ -8,7 +8,7 @@ namespace ForgeVision.Presentation;
 
 public sealed record LogEntry(string Time, string Subject, string Message);
 
-public sealed class Dashboard : INotifyPropertyChanged
+public sealed partial class Dashboard : INotifyPropertyChanged
 {
     private readonly TimeProvider clock;
     private Conveyor conveyor;
@@ -23,9 +23,9 @@ public sealed class Dashboard : INotifyPropertyChanged
     {
         this.clock = clock;
         conveyor = new(clock);
-        Start = new Command(StartLot, () => !CameraFault && (State is LineState.Idle or LineState.Completed or LineState.Stopped));
+        Start = new Command(StartLot, () => CanRun && !CameraFault && (State is LineState.Idle or LineState.Completed or LineState.Stopped));
         Pause = new Command(() => Line.Pause(), () => State == LineState.Running);
-        Resume = new Command(() => Line.Resume(), () => State == LineState.Paused && !CameraFault);
+        Resume = new Command(() => Line.Resume(), () => CanRun && State == LineState.Paused && !CameraFault);
         Stop = new Command(() => Line.Stop(), () => State is LineState.Running or LineState.Paused);
         Camera = new Command(ToggleCamera, () => State == LineState.Running || CameraFault);
         commands = [Start, Pause, Resume, Stop, Camera];
@@ -91,7 +91,7 @@ public sealed class Dashboard : INotifyPropertyChanged
     // Called on the same UI context as commands. Never replay a backlog of parts.
     public void Advance(TimeSpan elapsed)
     {
-        if (State != LineState.Running || elapsed <= TimeSpan.Zero)
+        if (Remote || State != LineState.Running || elapsed <= TimeSpan.Zero)
             return;
 
         travel += elapsed;
@@ -127,7 +127,8 @@ public sealed class Dashboard : INotifyPropertyChanged
 
     private void Refresh(bool commandExecuted)
     {
-        Checkpoint?.Invoke(new(Line.LotId, Quantity, startedUtc, State, "Simulation/Scripted", Line.Results.ToArray()));
+        revision++;
+        Checkpoint?.Invoke(new(Line.LotId, Quantity, startedUtc, State, Remote ? "OPC-UA/Scripted" : "Simulation/Scripted", Line.Results.ToArray()));
         if (commandExecuted || State != LineState.Running)
             Log("Ligne", Status);
         PropertyChanged?.Invoke(this, new(null));
