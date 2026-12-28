@@ -155,6 +155,15 @@
   <Border Grid.Row="4" Style="{StaticResource Card}">
    <DockPanel>
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+     <Button DockPanel.Dock="Right" Content="{Binding MaintenanceLabel}" Width="120" Height="32" Margin="10,0,0,0" Click="OpenMaintenance">
+      <Button.Style>
+       <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Style.Triggers>
+         <DataTrigger Binding="{Binding HasAlarm}" Value="True"><Setter Property="Background" Value="#AB4028"/></DataTrigger>
+        </Style.Triggers>
+       </Style>
+      </Button.Style>
+     </Button>
      <Button DockPanel.Dock="Right" Content="Statistiques" Width="110" Height="32" Margin="14,0,0,0" Click="OpenReports" x:Name="StatsButton"/>
      <Button DockPanel.Dock="Right" Content="Connecter" Click="Connect" Width="110" Height="32" Margin="10,0,0,0" x:Name="ConnectButton" IsEnabled="False"/>
      <CheckBox DockPanel.Dock="Right" x:Name="RemoteMode" Content="OPC UA" VerticalAlignment="Center"

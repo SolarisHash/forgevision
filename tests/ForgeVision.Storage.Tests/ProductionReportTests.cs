@@ -127,7 +127,7 @@ public class ProductionReportTests
             {
                 connection.Open();
                 using var command = connection.CreateCommand();
-                command.CommandText = "DROP TABLE LotTimings";
+                command.CommandText = "DROP TABLE LotTimings; DROP TABLE EquipmentSamples";
                 command.ExecuteNonQuery();
             }
             using (var db = new LotStore(path))

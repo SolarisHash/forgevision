@@ -1,6 +1,6 @@
 # ForgeVision
 
-ForgeVision is an industrial automation and machine vision project for a virtual production line. Version 0.8.0 adds local production analytics and supports ONNX image batches in the Windows dashboard and a ten-part scripted demonstration in both the dashboard and console. Each part receives a number, a decision and a reason. The offline inspection window compares OpenCV with an optional ONNX anomaly detector. No physical equipment is required. The Windows dashboard saves inspection history locally. The console stays stateless.
+ForgeVision is an industrial automation and machine vision project for a virtual production line. Version 0.9.0 adds simulated motor monitoring alongside local production analytics. It supports ONNX image batches in the Windows dashboard and a ten-part scripted demonstration in both the dashboard and console. Each part receives a number, a decision and a reason. The offline inspection window compares OpenCV with an optional ONNX anomaly detector. No physical equipment is required. The Windows dashboard saves inspection history locally. The console stays stateless.
 
 ## Run locally
 
@@ -39,6 +39,12 @@ The interface is in French. The following walkthrough doubles as a Windows smoke
 5. Check **Arrêter**, keyboard navigation, the scrollable journal and resizing at different Windows display scales. Close the window during a lot and verify the interrupted lot on reopening.
 
 Linux can cross-compile the desktop project and run the view model tests. Rendering and interaction require Windows.
+
+## Equipment monitoring
+
+Open **Maintenance** between lots. Select **Usure du roulement**, leave the window open and start a scripted lot. Look for an initial vibration deviation followed by one confirmed alert. Check the original sorting totals and reopen the dashboard to verify the incident remains in history. Try **Perte de capteur** for a missing reading at part five. Select **Normal** for a fresh healthy lot. The profile remains selected until changed or the application closes.
+
+Use `dotnet run --project src/ForgeVision.Console -- --maintenance-report` to reproduce the [simulation results and limitations](docs/maintenance.md). Alerts are advisory and all measurements are synthetic.
 
 ## Production analytics
 

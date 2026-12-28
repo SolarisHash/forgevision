@@ -77,6 +77,7 @@ public sealed partial class Dashboard : INotifyPropertyChanged
         if (State != LineState.Idle)
             conveyor = new(clock, batch?.Count ?? 10);
         ResetPreview();
+        ResetMotor();
         travel = TimeSpan.Zero;
         CameraFault = false;
         Events.Clear();
@@ -162,7 +163,8 @@ public sealed partial class Dashboard : INotifyPropertyChanged
             Present(Line.Results[^1]);
         revision++;
         var timing = timer?.Capture(State);
-        Checkpoint?.Invoke(new(Line.LotId, Quantity, startedUtc, State, Source, Line.Results.ToArray(), timing));
+        SampleMotor();
+        Checkpoint?.Invoke(new(Line.LotId, Quantity, startedUtc, State, Source, Line.Results.ToArray(), timing, samples.ToArray()));
         if (commandExecuted || State != LineState.Running)
             Log("Ligne", Status);
         PropertyChanged?.Invoke(this, new(null));

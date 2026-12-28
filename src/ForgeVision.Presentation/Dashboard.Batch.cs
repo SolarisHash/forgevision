@@ -25,6 +25,7 @@ public sealed partial class Dashboard
         batch = images;
         conveyor = new(clock, images?.Count ?? 10);
         ResetPreview();
+        ResetMotor();
         revision++;
         Events.Clear();
         LastResult = "En attente de la première pièce";

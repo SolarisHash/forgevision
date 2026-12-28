@@ -41,6 +41,8 @@ internal sealed class HistoryContext(string connection) : DbContext
     {
         model.Entity<LotTiming>().ToTable("LotTimings").HasKey(t => t.LotId);
         model.Entity<Lot>().HasOne(l => l.Timing).WithOne().HasForeignKey<LotTiming>(t => t.LotId);
+        model.Entity<EquipmentSample>().ToTable("EquipmentSamples").HasKey(s => new { s.LotId, s.Number });
+        model.Entity<EquipmentSample>().HasOne<Lot>().WithMany().HasForeignKey(s => s.LotId);
         model.Entity<Lot>().HasIndex(l => l.StartedUtc);
         model.Entity<Lot>().HasMany(l => l.Readings).WithOne().HasForeignKey(r => r.LotId);
         model.Entity<Reading>().HasKey(r => new { r.LotId, r.Number });
@@ -74,6 +76,18 @@ public sealed class LotStore : ILotWriter, IDisposable
                     "PausedTicks" INTEGER NOT NULL,
                     "PauseCount" INTEGER NOT NULL,
                     "IdealCycleTicks" INTEGER NOT NULL
+                )
+                """);
+            db.Database.ExecuteSqlRaw("""
+                CREATE TABLE IF NOT EXISTS "EquipmentSamples" (
+                    "LotId" TEXT NOT NULL REFERENCES "Lots" ("Id") ON DELETE CASCADE,
+                    "Number" INTEGER NOT NULL,
+                    "ObservedUtc" TEXT NOT NULL,
+                    "Scenario" INTEGER NOT NULL,
+                    "TemperatureC" REAL, "VibrationMmS" REAL, "PowerKw" REAL,
+                    "Score" REAL, "Health" INTEGER,
+                    "Suspect" INTEGER NOT NULL, "Alarm" INTEGER NOT NULL, "Incident" INTEGER NOT NULL,
+                    PRIMARY KEY ("LotId", "Number")
                 )
                 """);
             Recovered = db.Lots.Where(l => l.State == "Running" || l.State == "Paused")
@@ -150,6 +164,22 @@ public sealed class LotStore : ILotWriter, IDisposable
         }
         else if (lot.Timing != null)
             throw new InvalidOperationException("Missing timing checkpoint.");
+        if (snapshot.Equipment is { } samples)
+        {
+            var history = db.Set<EquipmentSample>();
+            var prior = history.Where(s => s.LotId == snapshot.Id).OrderBy(s => s.Number).ToArray();
+            if (samples.Count != snapshot.Results.Count || prior.Length != saved.Length)
+                throw new InvalidOperationException("Equipment and part counts disagree.");
+            for (int i = 0; i < samples.Count; i++)
+            {
+                var sample = samples[i];
+                if (sample.LotId != lot.Id || sample.Number != i + 1 || sample.Scenario != samples[0].Scenario ||
+                    (i < prior.Length && prior[i] != sample))
+                    throw new InvalidOperationException("Invalid equipment history.");
+                if (i >= prior.Length)
+                    history.Add(sample);
+            }
+        }
         lot.State = snapshot.State.ToString();
         db.SaveChanges();
     }
@@ -159,6 +189,20 @@ public sealed class LotStore : ILotWriter, IDisposable
         using var db = new HistoryContext(connection);
         return db.Lots.AsNoTracking().Include(l => l.Timing).Include(l => l.Readings.OrderBy(r => r.Number))
             .OrderByDescending(l => l.StartedUtc).ThenBy(l => l.Id).ToList();
+    }
+
+    public List<EquipmentSample> Incidents()
+    {
+        using var db = new HistoryContext(connection);
+        return db.Set<EquipmentSample>().AsNoTracking().Where(s => s.Incident)
+            .OrderByDescending(s => s.ObservedUtc).ThenBy(s => s.LotId).ToList();
+    }
+
+    public List<EquipmentSample> EquipmentHistory(Guid lotId)
+    {
+        using var db = new HistoryContext(connection);
+        return db.Set<EquipmentSample>().AsNoTracking().Where(s => s.LotId == lotId)
+            .OrderBy(s => s.Number).ToList();
     }
 
     public void Dispose() => lease.Dispose();

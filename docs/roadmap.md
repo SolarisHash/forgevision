@@ -9,5 +9,5 @@
 - [x] 0.6 — Fit normal patch prototypes, verify ONNX export and compare against OpenCV on the same 115 test photos.
 - [x] 0.7 — Connect inspection to simulated sorting with part correlation and fail-closed behavior.
 - [x] 0.8 — Persist lot timings, compare production metrics and chart quality, simulated OEE and rejection reasons.
-- [ ] 0.9 — Evaluate equipment anomaly detection and maintenance indicators using documented simulation data. Validate predictive claims only with suitable failure histories.
+- [x] 0.9 — Evaluate simulated equipment monitoring and store alerts. See [results and limitations](maintenance.md).
 - [ ] 1.0 — Validate the complete demonstration on Windows and document deployment and limitations.

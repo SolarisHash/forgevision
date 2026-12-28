@@ -102,6 +102,33 @@ public partial class MainWindow : Window
         finally { SetBusy(false); }
     }
 
+    private MaintenanceWindow? maintenance;
+
+    private async void OpenMaintenance(object sender, RoutedEventArgs e)
+    {
+        if (maintenance != null)
+        {
+            maintenance.WindowState = WindowState.Normal;
+            maintenance.Activate();
+            return;
+        }
+        SetBusy(true);
+        try
+        {
+            var history = await Task.Run(store.Incidents);
+            if (closeRequested) return;
+            maintenance = new MaintenanceWindow(dashboard, history) { Owner = this };
+            maintenance.Closed += (_, _) => maintenance = null;
+            maintenance.Show();
+        }
+        catch (Exception error)
+        {
+            maintenance = null;
+            MessageBox.Show(this, error.Message, "Maintenance indisponible");
+        }
+        finally { SetBusy(false); }
+    }
+
     private void OpenVision(object sender, RoutedEventArgs e)
     {
         if (dashboard.State == LineState.Running)

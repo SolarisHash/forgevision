@@ -1,9 +1,18 @@
 using ForgeVision.Core;
 using ForgeVision.Simulation;
 
+if (args is ["--maintenance-report"])
+{
+    Console.WriteLine(FormattableString.Invariant($"Calibration threshold: {EquipmentMonitor.Threshold:F6}"));
+    Console.WriteLine("scenario,trials,false_or_early,triggered,correct_channel,silent,mean_delay_cycles");
+    foreach (var r in MaintenanceEvaluation.Run())
+        Console.WriteLine(FormattableString.Invariant($"{r.Scenario},{r.Trials},{r.Early},{r.Triggered},{r.CorrectChannel},{r.Silent},{r.MeanDelay:F3}"));
+    return 0;
+}
+
 if (args.Length > 1 || (args.Length == 1 && args[0] is not ("--stop" or "--fault")))
 {
-    Console.Error.WriteLine("Usage: ForgeVision.Console [--stop | --fault]");
+    Console.Error.WriteLine("Usage: ForgeVision.Console [--stop | --fault | --maintenance-report]");
     return 2;
 }
 
