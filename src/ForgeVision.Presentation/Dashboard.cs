@@ -13,6 +13,7 @@ public sealed partial class Dashboard : INotifyPropertyChanged
     private readonly TimeProvider clock;
     private Conveyor conveyor;
     private DateTimeOffset startedUtc;
+    private CycleTimer? timer;
     public event Action<LotSnapshot>? Checkpoint;
     private ProductionLine Line => conveyor.Line;
     private TimeSpan travel;
@@ -81,6 +82,7 @@ public sealed partial class Dashboard : INotifyPropertyChanged
         Events.Clear();
         LastResult = "En attente de la première pièce";
         startedUtc = clock.GetUtcNow();
+        timer = new CycleTimer(clock, Cycle);
         Line.Start();
     }
 
@@ -159,7 +161,8 @@ public sealed partial class Dashboard : INotifyPropertyChanged
         if (State == LineState.Stopped && route?.EndsWith(":Hold") == true)
             Present(Line.Results[^1]);
         revision++;
-        Checkpoint?.Invoke(new(Line.LotId, Quantity, startedUtc, State, Source, Line.Results.ToArray()));
+        var timing = timer?.Capture(State);
+        Checkpoint?.Invoke(new(Line.LotId, Quantity, startedUtc, State, Source, Line.Results.ToArray(), timing));
         if (commandExecuted || State != LineState.Running)
             Log("Ligne", Status);
         PropertyChanged?.Invoke(this, new(null));

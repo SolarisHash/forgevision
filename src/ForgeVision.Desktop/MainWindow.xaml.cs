@@ -112,7 +112,7 @@ public partial class MainWindow : Window
         new VisionWindow() { Owner = this }.ShowDialog();
     }
 
-    private async void OpenHistory(object sender, RoutedEventArgs e)
+    private async void OpenReports(object sender, RoutedEventArgs e)
     {
         if (dashboard.State == LineState.Running)
         {
@@ -124,7 +124,11 @@ public partial class MainWindow : Window
         {
             var lots = await Task.Run(store.History);
             if (!closeRequested)
-                new HistoryWindow(lots) { Owner = this }.ShowDialog();
+            {
+                Window dialog = sender == StatsButton ? new AnalyticsWindow(lots) : new HistoryWindow(lots);
+                dialog.Owner = this;
+                dialog.ShowDialog();
+            }
         }
         catch (Exception error)
         {

@@ -8,4 +8,6 @@
 - [x] 0.5 — Measure an offline OpenCV baseline on metal nuts and display candidate regions.
 - [x] 0.6 — Fit normal patch prototypes, verify ONNX export and compare against OpenCV on the same 115 test photos.
 - [x] 0.7 — Connect inspection to simulated sorting with part correlation and fail-closed behavior.
-- [ ] 0.8–1.0 — Validate the complete demo on Windows, document production metrics and evaluate anomaly detection and predictive maintenance with suitable data.
+- [x] 0.8 — Persist lot timings, compare production metrics and chart quality, simulated OEE and rejection reasons.
+- [ ] 0.9 — Evaluate equipment anomaly detection and maintenance indicators using documented simulation data. Validate predictive claims only with suitable failure histories.
+- [ ] 1.0 — Validate the complete demonstration on Windows and document deployment and limitations.

@@ -11,7 +11,17 @@ public sealed class Lot
     public DateTime StartedUtc { get; init; }
     public required string Source { get; init; }
     public required string State { get; set; }
+    public LotTiming? Timing { get; set; }
     public List<Reading> Readings { get; } = [];
+}
+
+public sealed class LotTiming
+{
+    public Guid LotId { get; init; }
+    public long RunningTicks { get; set; }
+    public long PausedTicks { get; set; }
+    public int PauseCount { get; set; }
+    public long IdealCycleTicks { get; init; }
 }
 
 public sealed record Reading(Guid LotId, int Number, DateTime DetectedUtc,
@@ -29,6 +39,8 @@ internal sealed class HistoryContext(string connection) : DbContext
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<LotTiming>().ToTable("LotTimings").HasKey(t => t.LotId);
+        model.Entity<Lot>().HasOne(l => l.Timing).WithOne().HasForeignKey<LotTiming>(t => t.LotId);
         model.Entity<Lot>().HasIndex(l => l.StartedUtc);
         model.Entity<Lot>().HasMany(l => l.Readings).WithOne().HasForeignKey(r => r.LotId);
         model.Entity<Reading>().HasKey(r => new { r.LotId, r.Number });
@@ -54,6 +66,16 @@ public sealed class LotStore : ILotWriter, IDisposable
         {
             using var db = new HistoryContext(connection);
             db.Database.EnsureCreated();
+            // EnsureCreated skips existing databases. Older lots deliberately have no timing row.
+            db.Database.ExecuteSqlRaw("""
+                CREATE TABLE IF NOT EXISTS "LotTimings" (
+                    "LotId" TEXT PRIMARY KEY NOT NULL REFERENCES "Lots" ("Id") ON DELETE CASCADE,
+                    "RunningTicks" INTEGER NOT NULL,
+                    "PausedTicks" INTEGER NOT NULL,
+                    "PauseCount" INTEGER NOT NULL,
+                    "IdealCycleTicks" INTEGER NOT NULL
+                )
+                """);
             Recovered = db.Lots.Where(l => l.State == "Running" || l.State == "Paused")
                 .ExecuteUpdate(u => u.SetProperty(l => l.State, "Interrupted"));
         }
@@ -70,7 +92,7 @@ public sealed class LotStore : ILotWriter, IDisposable
     {
         ObjectDisposedException.ThrowIf(lease.SafeFileHandle.IsClosed, this);
         using var db = new HistoryContext(connection);
-        var lot = db.Lots.Include(l => l.Readings).SingleOrDefault(l => l.Id == snapshot.Id);
+        var lot = db.Lots.Include(l => l.Timing).Include(l => l.Readings).SingleOrDefault(l => l.Id == snapshot.Id);
         if (lot is null)
         {
             lot = new Lot
@@ -113,6 +135,21 @@ public sealed class LotStore : ILotWriter, IDisposable
                 db.Entry(old).CurrentValues.SetValues(row);
             }
         }
+        if (snapshot.Timing is { } time)
+        {
+            var stored = lot.Timing ??= new LotTiming { LotId = lot.Id, IdealCycleTicks = time.IdealCycleTicks };
+            if (time.IdealCycleTicks <= 0 || time.IdealCycleTicks != stored.IdealCycleTicks ||
+                time.RunningTicks < stored.RunningTicks || time.PausedTicks < stored.PausedTicks ||
+                time.PauseCount < stored.PauseCount ||
+                (lot.State is "Stopped" or "Completed" && (time.RunningTicks != stored.RunningTicks ||
+                    time.PausedTicks != stored.PausedTicks || time.PauseCount != stored.PauseCount)))
+                throw new InvalidOperationException("Incompatible or stale timing checkpoint.");
+            stored.RunningTicks = time.RunningTicks;
+            stored.PausedTicks = time.PausedTicks;
+            stored.PauseCount = time.PauseCount;
+        }
+        else if (lot.Timing != null)
+            throw new InvalidOperationException("Missing timing checkpoint.");
         lot.State = snapshot.State.ToString();
         db.SaveChanges();
     }
@@ -120,7 +157,7 @@ public sealed class LotStore : ILotWriter, IDisposable
     public List<Lot> History()
     {
         using var db = new HistoryContext(connection);
-        return db.Lots.AsNoTracking().Include(l => l.Readings.OrderBy(r => r.Number))
+        return db.Lots.AsNoTracking().Include(l => l.Timing).Include(l => l.Readings.OrderBy(r => r.Number))
             .OrderByDescending(l => l.StartedUtc).ThenBy(l => l.Id).ToList();
     }
 

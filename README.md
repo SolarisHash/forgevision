@@ -1,6 +1,6 @@
 # ForgeVision
 
-ForgeVision is an industrial automation and machine vision project for a virtual production line. Version 0.7.0 supports ONNX image batches in the Windows dashboard and a ten-part scripted demonstration in both the dashboard and console. Each part receives a number, a decision and a reason. The offline inspection window compares OpenCV with an optional ONNX anomaly detector. No physical equipment is required. The Windows dashboard saves inspection history locally. The console stays stateless.
+ForgeVision is an industrial automation and machine vision project for a virtual production line. Version 0.8.0 adds local production analytics and supports ONNX image batches in the Windows dashboard and a ten-part scripted demonstration in both the dashboard and console. Each part receives a number, a decision and a reason. The offline inspection window compares OpenCV with an optional ONNX anomaly detector. No physical equipment is required. The Windows dashboard saves inspection history locally. The console stays stateless.
 
 ## Run locally
 
@@ -40,10 +40,21 @@ The interface is in French. The following walkthrough doubles as a Windows smoke
 
 Linux can cross-compile the desktop project and run the view model tests. Rendering and interaction require Windows.
 
+## Production analytics
+
+While the line is idle, paused or finished, select **Statistiques** beside the journal. This view reads a snapshot of local SQLite history. No server, ONNX model, Python or new package is required for analytics.
+
+1. Complete a scripted lot. Run another one with a ten-second pause, then resume and finish it. Both lots should show 70% quality. The paused lot should show less availability.
+2. Select a source and the latest 10, latest 30 or all lots. The upper cards show simulated OEE (TRS), availability, performance, quality and throughput for timed, closed lots.
+3. Hover over the chart to identify individual lots. Compare the table, reject and review reasons, and the number of eligible lots. The table includes legacy and interrupted lots. A dash means unavailable.
+4. Close and reopen the dashboard to confirm that the measurements persist. Older databases are extended automatically. No historical run times are guessed.
+
+The simulation uses a three-second ideal cycle and counts all in-lot pauses as downtime. It does not measure a factory shift. See [production metrics](docs/metrics.md) for formulas, coverage and limitations.
+
 ## Sort a local image batch
 
 1. While idle, stopped or finished, choose **Lot IA…** and select a trusted [metal-nut-v1.onnx](docs/model.md). The model and dataset are supplied separately for non-commercial research. Select 1–10 distinct local 700 × 700 PNG or JPEG photos of centered metal nuts. Paths are sorted alphabetically, ignoring case. Use numbered filenames to control the order. The selected files must stay available until the lot finishes.
-2. Keep local simulation or connect the [optional OPC UA simulator](#optional-opc-ua-simulator). Restart the Python simulator after upgrading to 0.7.0. Confirm the ONNX badge and image count, then select **Démarrer un lot**.
+2. Keep local simulation or connect the [optional OPC UA simulator](#optional-opc-ua-simulator). Restart the Python simulator if upgrading from an earlier protocol. Confirm the ONNX badge and image count, then select **Démarrer un lot**.
 3. At each sensor event the application reads the corresponding file, runs the model on CPU, and displays the annotated preview, score and simulated destination. Click the preview to enlarge it. The detector marks the strongest patch only above its offline threshold of 1.
 4. Scores below 0.95 go to **Conforme**, scores above 1.05 to **Rejet**. The inclusive middle band pauses for **Valider**, **Rejeter** or **Isoler**. After that choice select **Reprendre** or **Clôturer le lot**. If the image or model is unavailable the part is isolated without a validation option. Resume advances to the next part.
 5. Check **Historique et CSV** for the source, filename and decision evidence. Only metadata is saved. Click **Scénario** after stopping or completing the lot to return to the scripted demo.

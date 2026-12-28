@@ -1,7 +1,7 @@
 namespace ForgeVision.Core;
 
 public sealed record LotSnapshot(Guid Id, int Quantity, DateTimeOffset StartedUtc,
-    LineState State, string Source, IReadOnlyList<Inspection> Results);
+    LineState State, string Source, IReadOnlyList<Inspection> Results, CycleTiming? Timing = null);
 
 public interface ILotWriter
 {

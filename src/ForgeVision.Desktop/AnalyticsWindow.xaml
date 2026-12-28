@@ -1,0 +1,106 @@
+<Window x:Class="ForgeVision.Desktop.AnalyticsWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="ForgeVision • Statistiques" Width="1190" Height="810" MinWidth="960" MinHeight="690"
+ Background="#0C1521" Foreground="#F3F7FC" WindowStartupLocation="CenterOwner" FontSize="14">
+ <Window.Resources>
+  <Style TargetType="Border" x:Key="Card">
+   <Setter Property="Background" Value="#152333"/>
+   <Setter Property="CornerRadius" Value="9"/>
+   <Setter Property="Padding" Value="14,12"/>
+   <Setter Property="Margin" Value="4"/>
+  </Style>
+  <Style TargetType="TextBlock" x:Key="Kpi">
+   <Setter Property="FontSize" Value="24"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Margin" Value="0,6,0,0"/>
+  </Style>
+  <Style TargetType="ComboBox">
+   <Setter Property="Padding" Value="8,6"/>
+   <Setter Property="Margin" Value="10,0,0,0"/>
+   <EventSetter Event="SelectionChanged" Handler="FilterChanged"/>
+  </Style>
+ </Window.Resources>
+ <Grid Margin="18">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+   <RowDefinition Height="220"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+  </Grid.RowDefinitions>
+  <DockPanel Margin="4,0,4,10">
+   <ComboBox DockPanel.Dock="Right" x:Name="Scope" Width="148" AutomationProperties.Name="Nombre de lots">
+    <ComboBoxItem Content="10 derniers lots"/>
+    <ComboBoxItem Content="30 derniers lots"/>
+    <ComboBoxItem Content="Tous les lots"/>
+   </ComboBox>
+   <ComboBox DockPanel.Dock="Right" x:Name="Sources" Width="240" AutomationProperties.Name="Source de production"/>
+   <TextBlock Text="Performance de la ligne" FontSize="24" FontWeight="SemiBold"/>
+  </DockPanel>
+  <UniformGrid Grid.Row="1" Rows="1">
+   <Border Style="{StaticResource Card}" ToolTip="Disponibilité × performance × qualité">
+    <StackPanel><TextBlock Text="TRS simulé"/><TextBlock x:Name="Oee" Style="{StaticResource Kpi}" Foreground="#64E0BC"/></StackPanel>
+   </Border>
+   <Border Style="{StaticResource Card}" ToolTip="Temps en marche / durée totale des lots mesurés">
+    <StackPanel><TextBlock Text="Disponibilité"/><TextBlock x:Name="Availability" Style="{StaticResource Kpi}"/></StackPanel>
+   </Border>
+   <Border Style="{StaticResource Card}" ToolTip="Temps idéal des pièces traitées / temps en marche">
+    <StackPanel><TextBlock Text="Performance"/><TextBlock x:Name="Performance" Style="{StaticResource Kpi}"/></StackPanel>
+   </Border>
+   <Border Style="{StaticResource Card}" ToolTip="Pièces conformes / pièces traitées des lots mesurés">
+    <StackPanel><TextBlock Text="Qualité"/><TextBlock x:Name="Quality" Style="{StaticResource Kpi}"/></StackPanel>
+   </Border>
+   <Border Style="{StaticResource Card}">
+    <StackPanel><TextBlock Text="Cadence en marche"/><TextBlock x:Name="Rate" Style="{StaticResource Kpi}" Foreground="#78DDF4"/></StackPanel>
+   </Border>
+  </UniformGrid>
+  <StackPanel Grid.Row="2" Margin="6,6">
+   <TextBlock x:Name="Coverage" TextWrapping="Wrap" Foreground="#B2C4D8"/>
+   <TextBlock x:Name="Warning" TextWrapping="Wrap" Foreground="#FFD38B"/>
+  </StackPanel>
+  <Grid Grid.Row="3">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+   <Border Style="{StaticResource Card}">
+    <DockPanel>
+     <DockPanel DockPanel.Dock="Top">
+      <TextBlock Text="Évolution par lot" FontSize="16" FontWeight="SemiBold"/>
+      <TextBlock Text="● Qualité" Foreground="#78DDF4" Margin="20,0"/>
+      <TextBlock Text="● TRS" Foreground="#64E0BC"/>
+     </DockPanel>
+     <TextBlock DockPanel.Dock="Bottom" x:Name="TrendCaption" Foreground="#B2C4D8" FontSize="12"/>
+     <Canvas x:Name="Trend" SizeChanged="ResizeChart" Margin="0,8,0,2" ClipToBounds="True"/>
+    </DockPanel>
+   </Border>
+   <Border Grid.Column="1" Style="{StaticResource Card}">
+    <DockPanel>
+     <TextBlock DockPanel.Dock="Top" Text="Rejets et pièces à vérifier" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"/>
+     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Reasons"/></ScrollViewer>
+    </DockPanel>
+   </Border>
+  </Grid>
+  <TextBlock Grid.Row="4" x:Name="Totals" Margin="6,9" TextWrapping="Wrap"/>
+  <DataGrid Grid.Row="5" x:Name="Rows" Margin="4" IsReadOnly="True" CanUserReorderColumns="False"
+            AutoGenerateColumns="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+            Background="#152333" RowBackground="#152333" AlternatingRowBackground="#1D3045" Foreground="White"
+            HorizontalGridLinesBrush="#304257" BorderThickness="0" RowHeight="32" FontSize="13">
+   <DataGrid.ColumnHeaderStyle>
+    <Style TargetType="DataGridColumnHeader">
+     <Setter Property="Background" Value="#2B4058"/>
+     <Setter Property="Foreground" Value="White"/>
+     <Setter Property="Padding" Value="4,9"/>
+    </Style>
+   </DataGrid.ColumnHeaderStyle>
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="Début UTC" Binding="{Binding Start, StringFormat='dd/MM/yy HH:mm:ss'}" Width="136"/>
+    <DataGridTextColumn Header="Lot" Binding="{Binding Code}" Width="82"/>
+    <DataGridTextColumn Header="État" Binding="{Binding State}" Width="92"/>
+    <DataGridTextColumn Header="Traitées" Binding="{Binding Count}" Width="68"/>
+    <DataGridTextColumn Header="Rejets" Binding="{Binding Rejected}" Width="62"/>
+    <DataGridTextColumn Header="À vérifier" Binding="{Binding Review}" Width="74"/>
+    <DataGridTextColumn Header="Qualité" Binding="{Binding Quality, StringFormat=P1, TargetNullValue=—}" Width="76"/>
+    <DataGridTextColumn Header="TRS" Binding="{Binding Oee, StringFormat=P1, TargetNullValue=—}" Width="70"/>
+    <DataGridTextColumn Header="Pièces/h" Binding="{Binding Rate, StringFormat=N0, TargetNullValue=—}" Width="75"/>
+    <DataGridTextColumn Header="Pause (s)" Binding="{Binding Pause, StringFormat=F1, TargetNullValue=—}" Width="82"/>
+    <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="*" MinWidth="185"/>
+   </DataGrid.Columns>
+  </DataGrid>
+ </Grid>
+</Window>
