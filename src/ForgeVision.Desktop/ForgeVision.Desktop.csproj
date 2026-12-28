@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../ForgeVision.Presentation/ForgeVision.Presentation.csproj" />
+    <ProjectReference Include="../ForgeVision.Storage/ForgeVision.Storage.csproj" />
   </ItemGroup>
 </Project>

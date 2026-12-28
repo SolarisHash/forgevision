@@ -1,0 +1,116 @@
+using ForgeVision.Core;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace ForgeVision.Storage;
+
+public sealed class Lot
+{
+    public Guid Id { get; init; }
+    public int Quantity { get; init; }
+    public DateTime StartedUtc { get; init; }
+    public required string Source { get; init; }
+    public required string State { get; set; }
+    public List<Reading> Readings { get; } = [];
+}
+
+public sealed record Reading(Guid LotId, int Number, DateTime DetectedUtc,
+    string Decision, string Reason, long DurationTicks)
+{
+    public double DurationMs => TimeSpan.FromTicks(DurationTicks).TotalMilliseconds;
+}
+
+internal sealed class HistoryContext(string connection) : DbContext
+{
+    public DbSet<Lot> Lots => Set<Lot>();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder options) =>
+        options.UseSqlite(connection);
+
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        model.Entity<Lot>().HasIndex(l => l.StartedUtc);
+        model.Entity<Lot>().HasMany(l => l.Readings).WithOne().HasForeignKey(r => r.LotId);
+        model.Entity<Reading>().HasKey(r => new { r.LotId, r.Number });
+    }
+}
+
+/// <summary>One desktop session per database. Dispose after all background work completes.</summary>
+public sealed class LotStore : ILotWriter, IDisposable
+{
+    private readonly FileStream lease;
+    private readonly string connection;
+
+    public LotStore(string path)
+    {
+        path = Path.GetFullPath(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        connection = new SqliteConnectionStringBuilder
+        {
+            DataSource = path, Pooling = false, DefaultTimeout = 5
+        }.ToString();
+        lease = new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        try
+        {
+            using var db = new HistoryContext(connection);
+            db.Database.EnsureCreated();
+            Recovered = db.Lots.Where(l => l.State == "Running" || l.State == "Paused")
+                .ExecuteUpdate(u => u.SetProperty(l => l.State, "Interrupted"));
+        }
+        catch
+        {
+            lease.Dispose();
+            throw;
+        }
+    }
+
+    public int Recovered { get; }
+
+    public void Save(LotSnapshot snapshot)
+    {
+        ObjectDisposedException.ThrowIf(lease.SafeFileHandle.IsClosed, this);
+        using var db = new HistoryContext(connection);
+        var lot = db.Lots.Include(l => l.Readings).SingleOrDefault(l => l.Id == snapshot.Id);
+        if (lot is null)
+        {
+            lot = new Lot
+            {
+                Id = snapshot.Id, StartedUtc = snapshot.StartedUtc.UtcDateTime,
+                Quantity = snapshot.Quantity, Source = snapshot.Source, State = "Running"
+            };
+            db.Lots.Add(lot);
+        }
+
+        if (lot.Quantity != snapshot.Quantity || lot.Source != snapshot.Source ||
+            lot.StartedUtc != snapshot.StartedUtc.UtcDateTime ||
+            snapshot.Results.Count < lot.Readings.Count || snapshot.Results.Count > lot.Quantity ||
+            (snapshot.State == LineState.Completed && snapshot.Results.Count != lot.Quantity) ||
+            (lot.State is "Interrupted" or "Completed" or "Stopped" && (
+                lot.State != snapshot.State.ToString() || lot.Readings.Count != snapshot.Results.Count)))
+            throw new InvalidOperationException("Incompatible or stale lot checkpoint.");
+
+        var saved = lot.Readings.OrderBy(r => r.Number).ToArray();
+        for (int i = 0; i < snapshot.Results.Count; i++)
+        {
+            var result = snapshot.Results[i];
+            var part = result.Part;
+            var row = new Reading(part.LotId, part.Number, part.DetectedUtc.UtcDateTime,
+                result.Decision.ToString(), result.Reason, result.Duration.Ticks);
+            if (part.LotId != lot.Id || part.Number != i + 1 || (i < saved.Length && saved[i] != row))
+                throw new InvalidOperationException("Inspection identity or content changed.");
+            if (i >= saved.Length)
+                lot.Readings.Add(row);
+        }
+        lot.State = snapshot.State.ToString();
+        db.SaveChanges();
+    }
+
+    public List<Lot> History()
+    {
+        using var db = new HistoryContext(connection);
+        return db.Lots.AsNoTracking().Include(l => l.Readings.OrderBy(r => r.Number))
+            .OrderByDescending(l => l.StartedUtc).ThenBy(l => l.Id).ToList();
+    }
+
+    public void Dispose() => lease.Dispose();
+}

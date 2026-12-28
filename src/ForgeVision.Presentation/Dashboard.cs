@@ -12,6 +12,8 @@ public sealed class Dashboard : INotifyPropertyChanged
 {
     private readonly TimeProvider clock;
     private Conveyor conveyor;
+    private DateTimeOffset startedUtc;
+    public event Action<LotSnapshot>? Checkpoint;
     private ProductionLine Line => conveyor.Line;
     private TimeSpan travel;
     private static readonly TimeSpan Cycle = TimeSpan.FromSeconds(3);
@@ -73,6 +75,7 @@ public sealed class Dashboard : INotifyPropertyChanged
         CameraFault = false;
         Events.Clear();
         LastResult = "En attente de la première pièce";
+        startedUtc = clock.GetUtcNow();
         Line.Start();
     }
 
@@ -124,6 +127,7 @@ public sealed class Dashboard : INotifyPropertyChanged
 
     private void Refresh(bool commandExecuted)
     {
+        Checkpoint?.Invoke(new(Line.LotId, Quantity, startedUtc, State, "Simulation/Scripted", Line.Results.ToArray()));
         if (commandExecuted || State != LineState.Running)
             Log("Ligne", Status);
         PropertyChanged?.Invoke(this, new(null));

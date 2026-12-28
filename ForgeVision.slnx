@@ -7,4 +7,6 @@
   <Project Path="src/ForgeVision.Presentation/ForgeVision.Presentation.csproj" />
   <Project Path="src/ForgeVision.Desktop/ForgeVision.Desktop.csproj" />
   <Project Path="tests/ForgeVision.Presentation.Tests/ForgeVision.Presentation.Tests.csproj" />
+  <Project Path="src/ForgeVision.Storage/ForgeVision.Storage.csproj" />
+  <Project Path="tests/ForgeVision.Storage.Tests/ForgeVision.Storage.Tests.csproj" />
 </Solution>

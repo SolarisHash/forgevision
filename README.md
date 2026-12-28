@@ -1,6 +1,6 @@
 # ForgeVision
 
-ForgeVision is an industrial automation and machine vision project for a virtual production line. Version 0.2.0 runs a ten-part batch in a Windows WPF dashboard or a cross-platform console. Each part receives a number, a scripted decision and a reason. The demo uses no images, trained model, physical equipment or persistent storage.
+ForgeVision is an industrial automation and machine vision project for a virtual production line. Version 0.3.0 runs a ten-part batch in a Windows WPF dashboard or a cross-platform console. Each part receives a number, a scripted decision and a reason. The demo uses no images, trained model, or physical equipment. The Windows dashboard saves inspection history locally. The console stays stateless.
 
 ## Run locally
 
@@ -20,7 +20,7 @@ dotnet test ForgeVision.slnx
 dotnet run --project src/ForgeVision.Console
 ```
 
-The first restore downloads test dependencies and any missing Windows targeting packs from NuGet. The console runs locally without a service or API key. After building, use `dotnet run --no-build --project src/ForgeVision.Console` for offline playback.
+The first restore downloads EF Core, SQLite, test dependencies and any missing Windows targeting packs from NuGet. The console runs locally without a service or API key. After building, use `dotnet run --no-build --project src/ForgeVision.Console` for offline playback.
 
 ## Windows dashboard
 
@@ -36,9 +36,20 @@ The interface is in French. The following walkthrough doubles as a Windows smoke
 2. Select **Pause** mid-travel. Confirm the position and counts remain fixed, then select **Reprendre**. The normal lot ends with 7 accepted, 2 rejected, 1 for review and 70% conformity (accepted / all processed).
 3. Start another lot. The new lot replaces the previous journal and counters. Select **Simuler une panne**. The current part immediately goes to review and the line pauses.
 4. Select **Rétablir la caméra**. Motion must stay paused until **Reprendre**. On the final part, select **Clôturer le lot** instead. Stopping during a fault also requires restoring the camera before a new lot.
-5. Check **Arrêter**, keyboard navigation, the scrollable journal and resizing at different Windows display scales. Closing the window discards the in-memory lot.
+5. Check **Arrêter**, keyboard navigation, the scrollable journal and resizing at different Windows display scales. Close the window during a lot and verify the interrupted lot on reopening.
 
 Linux can cross-compile the desktop project and run the view model tests. Rendering and interaction require Windows.
+
+## Inspection history and CSV
+
+The Windows app creates `%LOCALAPPDATA%\ForgeVision\history.db` on first launch. Only one desktop session can open this database. No server or credentials are required.
+
+1. Complete a lot, then select **Historique et CSV**. Pause first if a lot is running.
+2. Select a lot by UTC start time and ID. Check the decision, reason and duration for each part. Times are UTC in history and local in the live journal.
+3. Choose **Exporter en CSV**. Import the file as UTF-8 with a comma separator and a decimal point. The CSV keeps English state and decision codes. A lot without inspections produces a metadata row with blank part fields.
+4. Close and reopen the dashboard. Finished and stopped lots retain their state. Running and paused lots become **Interrompu**. Only committed inspections survive a crash. Start a new lot explicitly to continue production.
+
+The live event journal resets between lots. The database stores lot state and inspection results, not every button press. If saving fails, the simulation waits for a retry or explicit exit. To back up the database, close the app first and copy the entire ForgeVision data folder.
 
 ## Console scenarios
 

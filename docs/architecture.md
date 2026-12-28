@@ -14,7 +14,7 @@ Create a new line for each lot. A single event loop must serialize commands, sen
 
 Each detection carries a lot GUID, sequence number and UTC timestamp. The callback must return that identity. Foreign, duplicate and stale replies cannot overwrite a record. TimeProvider measures elapsed time using monotonic timestamps. At or beyond the two-second simulation deadline, the part needs review and the line pauses. A future asynchronous host must poll CheckTimeout even when no reply arrives. The current simulator responds synchronously.
 
-All records live in memory. Restart recovery, concurrent device access and physical safety functions are outside this version.
+The core keeps the active lot in memory. Desktop persistence archives committed results. Concurrent device access and physical safety functions are outside this version.
 
 ## Desktop supervision
 
@@ -23,3 +23,11 @@ ForgeVision.Desktop hosts a French WPF view. ForgeVision.Presentation contains t
 A PeriodicTimer asynchronously yields frames to the WPF dispatcher. Commands and frame updates share that context. Each frame advances only the visual position until a three-second crossing completes. A delayed frame triggers at most one inspection. Closing the window disposes the timer. Pause freezes travel before sensor detection. Camera fault injection forces an immediate failed inspection on the current part, then locks motion until repair and acknowledgement. These controls are for simulation only.
 
 The dashboard calculates conformity as accepted divided by all processed parts, including manual reviews. The journal is newest first, uses local time and resets on the next lot. The line retains UTC detection timestamps.
+
+## Desktop persistence
+
+Dashboard emits a LotSnapshot on commands and inspections, never on animation-only frames. MainWindow gates input and movement while a worker saves the snapshot. A close request waits for the current write. The SQLite implementation uses a fresh EF Core context and a single SaveChanges transaction per checkpoint. Part identity is the composite key (LotId, Number). Replaying the same checkpoint is safe. Changed historical inspections are rejected.
+
+An exclusive sidecar file handle prevents a second desktop session from marking the first session's lots interrupted. On opening the store, Running and Paused become Interrupted. The application never reconstructs motion or invents a decision for an uncommitted part. The desktop starts idle. The console never opens the database.
+
+History loads all lots and readings on demand for the small demo. Add paging before high-volume use. The initial schema uses EnsureCreated. Future schema changes need an explicit upgrade path for existing databases. Durations are stored in ticks and exported in milliseconds. Each export writes a temporary file beside the destination before replacing it.

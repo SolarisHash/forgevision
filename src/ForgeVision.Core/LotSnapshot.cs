@@ -1,0 +1,9 @@
+namespace ForgeVision.Core;
+
+public sealed record LotSnapshot(Guid Id, int Quantity, DateTimeOffset StartedUtc,
+    LineState State, string Source, IReadOnlyList<Inspection> Results);
+
+public interface ILotWriter
+{
+    void Save(LotSnapshot snapshot);
+}

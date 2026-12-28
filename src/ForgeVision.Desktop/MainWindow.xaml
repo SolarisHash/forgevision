@@ -53,6 +53,7 @@
    <RowDefinition Height="Auto"/><RowDefinition Height="*"/>
   </Grid.RowDefinitions>
   <DockPanel Margin="6,0,6,14">
+   <Button DockPanel.Dock="Right" Content="Historique et CSV" Width="155" Margin="12,0,0,0" Click="OpenHistory"/>
    <Border DockPanel.Dock="Right" Background="#3A3325" CornerRadius="6" Padding="14,6">
     <TextBlock Text="SIMULATION   /   Décisions scénarisées" Foreground="#FFD38B" FontWeight="SemiBold"/>
    </Border>
