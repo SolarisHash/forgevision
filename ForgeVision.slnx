@@ -4,4 +4,7 @@
   <Project Path="src/ForgeVision.Console/ForgeVision.Console.csproj" />
   <Project Path="tests/ForgeVision.Core.Tests/ForgeVision.Core.Tests.csproj" />
   <Project Path="tests/ForgeVision.Simulation.Tests/ForgeVision.Simulation.Tests.csproj" />
+  <Project Path="src/ForgeVision.Presentation/ForgeVision.Presentation.csproj" />
+  <Project Path="src/ForgeVision.Desktop/ForgeVision.Desktop.csproj" />
+  <Project Path="tests/ForgeVision.Presentation.Tests/ForgeVision.Presentation.Tests.csproj" />
 </Solution>

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ForgeVision.Simulation/ForgeVision.Simulation.csproj" />
+  </ItemGroup>
+</Project>

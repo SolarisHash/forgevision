@@ -1,7 +1,8 @@
 # Roadmap
 
 - [x] 0.1 — Exercise the production cycle, scripted sorting and fault handling in a console with xUnit coverage.
-- [ ] 0.2 — Add a WPF/MVVM dashboard with responsive controls, a 2D conveyor, counters and a visible simulation label.
+- [x] 0.2 — Implement the WPF/MVVM dashboard, 2D conveyor, counters, journal and camera fault controls.
+- [ ] Verify desktop rendering and interaction on Windows using the README walkthrough.
 - [ ] 0.3 — Persist lots and part histories with SQLite and EF Core. Verify restart recovery and CSV export.
 - [ ] 0.4 — Connect a local OPC UA simulator. Require operator acknowledgement after communication loss.
 - [ ] 0.5–0.7 — Establish an OpenCV baseline on licensed images, evaluate ONNX inference on held-out lots and connect decisions to simulated sorting.
