@@ -1,6 +1,6 @@
 # ForgeVision
 
-ForgeVision is an industrial automation and machine vision project for a virtual production line. Version 0.9.0 adds simulated motor monitoring alongside local production analytics. It supports ONNX image batches in the Windows dashboard and a ten-part scripted demonstration in both the dashboard and console. Each part receives a number, a decision and a reason. The offline inspection window compares OpenCV with an optional ONNX anomaly detector. No physical equipment is required. The Windows dashboard saves inspection history locally. The console stays stateless.
+ForgeVision is an industrial automation and machine vision project for a virtual production line. Version 1.0.0-rc.1 combines simulated motor monitoring, inspection and production analytics in a Windows demonstration with separate history. It supports ONNX image batches in the Windows dashboard and a ten-part scripted demonstration in both the dashboard and console. Each part receives a number, a decision and a reason. The offline inspection window compares OpenCV with an optional ONNX anomaly detector. No physical equipment is required. The Windows dashboard saves inspection history locally. The console stays stateless.
 
 ## Run locally
 
@@ -21,6 +21,20 @@ dotnet run --project src/ForgeVision.Console
 ```
 
 The first restore downloads ONNX Runtime, OpenCvSharp and its native runtime, EF Core, SQLite, the OPC UA client, test dependencies and any missing Windows targeting packs from NuGet. The console runs locally without a service or API key. After building, use `dotnet run --no-build --project src/ForgeVision.Console` for offline playback.
+
+## Windows x64 release candidate
+
+For a quick presentation from the source tree, run `dotnet run --project src/ForgeVision.Desktop -- --demo` on Windows. The demo starts with simulated bearing wear and stores its lots separately from normal use.
+
+To produce a standalone folder in Git Bash, use the .NET 10 SDK from the repository root. The first build downloads the Windows runtime packs from NuGet.
+
+```bash
+bash tools/publish-windows.sh
+```
+
+Open **Demo.cmd** in the new folder printed by the script. Keep the adjacent DLLs and resources with the executable. Every invocation creates a new folder under ignored `artifacts/`. The script checks required files and generates a SHA-256 manifest. It performs no deployment or upload.
+
+Follow the [three-minute presentation and Windows checks](docs/demo.md). The release candidate still needs a visible Windows walkthrough. Check the packaged self-test, keyboard navigation, pause and recovery, export, restart, and scaling at 100% and 150%. Record the Windows version, display scale and observed results before declaring 1.0 stable. This is a local development build. Review applicable licenses and notices before redistributing binaries, including native dependencies. Dataset images and learned weights are excluded.
 
 ## Windows dashboard
 

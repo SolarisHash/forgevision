@@ -10,4 +10,5 @@
 - [x] 0.7 — Connect inspection to simulated sorting with part correlation and fail-closed behavior.
 - [x] 0.8 — Persist lot timings, compare production metrics and chart quality, simulated OEE and rejection reasons.
 - [x] 0.9 — Evaluate simulated equipment monitoring and store alerts. See [results and limitations](maintenance.md).
-- [ ] 1.0 — Validate the complete demonstration on Windows and document deployment and limitations.
+- [x] 1.0.0-rc.1 — Add an isolated demo, automated production walkthrough, self-contained Windows x64 build and [presentation guide](demo.md).
+- [ ] 1.0 — Run the packaged self-test and complete the visible Windows walkthrough, including display scaling and restart. Record the results before tagging a stable release.

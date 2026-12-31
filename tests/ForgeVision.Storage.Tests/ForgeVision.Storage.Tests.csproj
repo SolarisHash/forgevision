@@ -5,6 +5,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../src/ForgeVision.Desktop/DemoCheck.cs" Link="DemoCheck.cs" />
     <ProjectReference Include="../../src/ForgeVision.Presentation/ForgeVision.Presentation.csproj" />
     <ProjectReference Include="../../src/ForgeVision.Storage/ForgeVision.Storage.csproj" />
   </ItemGroup>

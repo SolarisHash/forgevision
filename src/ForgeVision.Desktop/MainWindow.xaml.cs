@@ -14,12 +14,21 @@ public partial class MainWindow : Window
     private bool busy;
     private bool closeRequested;
 
-    public MainWindow()
+    private readonly bool demo;
+
+    internal MainWindow(bool demo, bool checkOnly = false)
     {
         InitializeComponent();
         DataContext = dashboard;
-        SetBusy(true);
-        ContentRendered += RunFrames;
+        this.demo = demo;
+        Title = demo ? "ForgeVision • Démonstration • Historique séparé" : "ForgeVision • Supervision";
+        if (demo)
+            dashboard.SelectScenario(EquipmentScenario.BearingWear);
+        if (!checkOnly)
+        {
+            SetBusy(true);
+            ContentRendered += RunFrames;
+        }
         Closing += (_, args) =>
         {
             if (busy)
@@ -48,8 +57,7 @@ public partial class MainWindow : Window
         ContentRendered -= RunFrames;
         try
         {
-            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "ForgeVision", "history.db");
+            var path = DemoCheck.Database(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), demo);
             store = await Task.Run(() => new LotStore(path));
             dashboard.Checkpoint += Persist;
             if (store.Recovered > 0)
